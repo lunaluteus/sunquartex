@@ -53,13 +53,10 @@ local function tikz2image(src, filetype)
       if not result then
         print('Command failed: ' .. command)
         print(log)
-        error("failed to convert PDF file to SVG. Logs printed above.")
       end
-      
-      local str = read_file('mytikz.svg')
-      if not str then
-        error("failed to open converted SVG file")
-      end
+      assert(result, "failed to convert PDF file to SVG. Logs printed above.")
+
+      local str = assert(read_file('mytikz.svg'), "failed to open converted SVG file")
       processed_tikz_count = processed_tikz_count + 1
       return str
     end)
