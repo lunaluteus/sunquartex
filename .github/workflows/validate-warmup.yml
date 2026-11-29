@@ -1,0 +1,54 @@
+name: Validate isolated TikZ warmup
+'on':
+  push:
+    branches:
+    - ci/validate-tikz-warmup-20261129
+permissions:
+  contents: read
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v6
+    - name: Set up Quarto
+      uses: quarto-dev/quarto-actions/setup@v2
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        version: 1.11.9
+    - name: Set up TinyTeX via Quarto manually
+      run: 'quarto install tinytex --update-path
+
+        '
+    - name: Update TeX packages
+      run: 'tlmgr update --self
+
+        tlmgr update --all
+
+        '
+    - name: Install dvisvgm via TinyTeX
+      run: 'tlmgr update --self
+
+        tlmgr install dvisvgm
+
+        tlmgr path add
+
+        dvisvgm --help
+
+        '
+    - name: Install mutool
+      run: sudo apt-get install mupdf-tools
+    - name: Create a project file named temp.qmd
+      run: printf '# Project document\n' > temp.qmd
+    - name: Prepare for TikZ rendering
+      run: "warmup_dir=$(mktemp -d)\ntrap 'rm -rf -- \"$warmup_dir\"' EXIT\nprintf '\\n' > \"$warmup_dir/warmup.qmd\"\
+        \nquarto render \"$warmup_dir/warmup.qmd\" --to=pdf --pdf-engine=xelatex --quiet \\\n  --template=\"$PWD/_assets/suntemp-tikz.tex\"\
+        \ --output-dir=\"$warmup_dir\"\n"
+    - name: Confirm the project file survives and no output leaks
+      run: 'printf ''# Project document\n'' | cmp - temp.qmd
+
+        test ! -e _output
+
+        git diff --exit-code'
